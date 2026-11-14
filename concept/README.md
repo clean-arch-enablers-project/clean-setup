@@ -6,139 +6,118 @@
 
 ### Clean Setup
 
-An application needs shared settings for its autofeatures: logging parameters, log writers, metric subscribers, notification criteria, and other autofeature integrations.
+An application often needs the same operational behavior around many business operations: checking input, evaluating access, reusing results, recording logs, collecting measurements, and reporting failures. Those behaviors need configuration, such as a log format, a destination for measurements, or a threshold for reporting slow operations.
 
-**Clean Setup** provides a place to supply and organize that autofeature configuration. The registered autofeature components, parameters, and integrations define the operational behavior available to the application's workflows.
+The separate [Clean Autofeatures](https://github.com/clean-arch-enablers-project/clean-autofeatures/blob/feature/hello-world/concept/README.md) concept provides reusable components for those behaviors. **Clean Setup** defines how an application selects those autofeature components, supplies their settings and integrations, and makes the configured autofeatures available to workflows.
 
-For example, an application can register a log writer, supply metric subscribers, and choose the conditions that generate operational notifications. Those settings support workflow execution without being repeated inside each business operation.
-
-<br>
-
-#### Autofeature Setup and Workflow Assembly
-
-Clean Setup and use-case assemblers have different responsibilities:
-
-- **Clean Setup** supplies autofeature registrations, shared autofeature parameters, and autofeature integrations.
-- **Use-case assemblers**, described by [Clean Use Cases](https://github.com/clean-arch-enablers-project/clean-use-cases/blob/feature/hello-world/concept/README.md), construct use cases and wire their dependency ports to selected adapters.
-
-A **port** declares an operation a workflow needs, and an **adapter** implements that operation using a concrete technology. Choosing which adapter fulfills a particular port belongs to the assembler. Configuring the autofeatures that accompany workflow execution belongs to Clean Setup.
-
-Taken together, setup and assembly keep shared autofeature configuration distinct from the construction of individual workflows. A workflow receives its business dependencies through assembly and its configured autofeature registry through Clean Setup.
-
-```mermaid
-%%{init: {'theme': 'dark', 'themeVariables': {'lineColor': '#ffffff', 'edgeLabelBackground': '#000000', 'primaryTextColor': '#ffffff'}}}%%
-flowchart TD
-    components["<b>Clean Autofeatures</b><br/>Reusable autofeature components"] -->|Provides components for registration| setup["<b>Clean Setup</b><br/>Registers and configures autofeatures"]
-    parameters["<b>Autofeature parameters</b><br/>Formats, thresholds, and processing settings"] --> setup
-    integrations["<b>Autofeature integrations</b><br/>Writers, subscribers, and retrieval clients"] --> setup
-    setup -->|Composes| registry["<b>Autofeatures registry</b><br/>Configured autofeature components"]
-    workflow["<b>Workflow lifecycle</b><br/>Invokes selected operational behavior"] -->|Uses| registry
-
-    classDef default fill:#000000,stroke:#ffffff,color:#ffffff
-```
+A **workflow** is a sequence of work performed toward an outcome. For example, a ***View Product*** workflow may record how long it took and whether it succeeded. Clean Setup lets the application configure that logging and measurement behavior once, then reuse the configuration across participating workflows.
 
 <br>
 
-#### Direct Configuration
+#### What an Autofeature Needs
 
-Application code supplies the autofeature settings and integrations through the setup APIs. A script, command-line application, or web application can establish this configuration without requiring a dependency injection container.
+Configuring an autofeature involves three choices:
 
-A hosting framework or container may provide the autofeature values or integrations registered with setup. Clean Setup gives the application an explicit autofeature configuration surface independently of that hosting mechanism.
+- **Autofeature component:** the reusable behavior to include, such as autolog for generating log content.
+- **Autofeature parameters:** the values controlling that behavior, such as whether the log content uses plain text or a structured format.
+- **Autofeature integrations:** the application-supplied components used to retrieve information or send generated outputs, such as a writer that sends log content to a logging destination.
 
-Autofeature setup is normally established before workflows begin accepting work. A workflow then uses the configured operational behavior rather than repeatedly registering writers, subscribers, or shared autofeature settings for each request.
+For example, selecting autolog makes log generation available, choosing a structured format determines the log content's representation, and registering a log writer determines where that content goes. Clean Setup brings those choices together into a configured autofeature component.
 
 <br>
 
-#### Autofeature Parameters and Profiles
+#### Parameters and Integrations
 
-An **autofeature parameter** controls an autofeature's operational behavior, such as the log format, notification threshold, or synchronous processing mode. Business input instead describes the work requested by one caller.
+Each autofeature needs settings appropriate to its responsibility. Common setup choices include:
 
-A **configuration profile** selects environment-specific autofeature values. Profiles named ***Local*** and ***Production***, for example, may use different notification thresholds or logging settings. An autofeature parameter can have one value shared across profiles or different values for the selected profile. The active profile determines which configured value the autofeature uses.
+- **Autolog:** log format, input/output inclusion, sensitive-field handling, stack-trace settings, and the writer that receives generated log content.
+- **Autometrics:** subscribers that receive generated measurements and forward them to monitoring systems.
+- **Autonotify:** the conditions that generate notifications, such as slow execution or selected failures, and the subscribers that deliver those notifications.
+- **Autoauth:** integrations that retrieve the authorization information needed to evaluate access.
+- **Autocache:** a cache-storage client that retrieves and stores reusable results, using local storage or a remote cache service.
 
-Autofeature parameter values can be resolved through the separate [Clean Env Vars](https://github.com/clean-arch-enablers-project/clean-env-vars/blob/feature/hello-world/concept/README.md) concept. Its provider chain determines where a named value is found and how that value is converted. Clean Setup applies the resolved value to the selected autofeature's configuration.
+A **writer** sends generated content to a destination. A **subscriber** receives generated objects, such as measurements or notifications, and performs the application's chosen handling. The autofeature component produces the output; its registered integration handles the destination-specific work.
+
+Application code can supply autofeature parameter values directly or obtain them through [Clean Env Vars](https://github.com/clean-arch-enablers-project/clean-env-vars/blob/feature/hello-world/concept/README.md), the separate concept for resolving named configuration values. Registered integrations can also use [lazy initialization](https://github.com/clean-arch-enablers-project/clean-initializers/blob/feature/hello-world/concept/README.md), which defers their creation until first access.
+
+Together, autofeature parameters describe the selected behavior, and autofeature integrations connect that behavior to the application's chosen information sources and destinations.
 
 <br>
 
 #### Autofeature Registry
 
-The separate [Clean Autofeatures](https://github.com/clean-arch-enablers-project/clean-autofeatures/blob/feature/hello-world/concept/README.md) concept provides reusable components for verification, authorization, caching, retry, logging, metrics, notifications, and documentation. Clean Setup selects the autofeature components to include, supplies their parameters and integrations, and composes the **autofeatures registry**.
+Once the application has selected and configured its autofeatures, the configured components need to be available to the workflows that use them. Clean Setup composes an **autofeatures registry**: the collection of selected autofeature components together with their settings and integrations.
 
-The autofeatures registry is the collection of configured autofeature components available to workflow concepts such as [Clean Use Cases](https://github.com/clean-arch-enablers-project/clean-use-cases/blob/feature/hello-world/concept/README.md). The workflow lifecycle invokes the registered components at their participation phases:
+Workflow concepts such as [Clean Use Cases](https://github.com/clean-arch-enablers-project/clean-use-cases/blob/feature/hello-world/concept/README.md) depend on Clean Setup to obtain that registry. A **use case** expresses an application capability as a workflow. Its execution lifecycle invokes the registered autofeature components at the appropriate points around the business work.
 
-| Phase | Autofeature components | Setup responsibility |
+```mermaid
+%%{init: {'theme': 'dark', 'themeVariables': {'lineColor': '#ffffff', 'edgeLabelBackground': '#000000', 'primaryTextColor': '#ffffff'}}}%%
+flowchart TD
+    components["<b>Selected autofeature components</b><br/>Reusable operational behaviors"] --> setup["<b>Clean Setup</b><br/>Registers and configures autofeatures"]
+    parameters["<b>Autofeature parameters</b><br/>Formats, thresholds, and processing settings"] --> setup
+    integrations["<b>Autofeature integrations</b><br/>Writers, subscribers, and retrieval clients"] --> setup
+    setup -->|Composes| registry["<b>Autofeatures registry</b><br/>Configured autofeature components"]
+    workflow["<b>Workflow lifecycle</b><br/>Invokes configured operational behavior"] -->|Uses| registry
+
+    classDef default fill:#000000,stroke:#ffffff,color:#ffffff
+```
+
+The registry connects shared autofeature configuration to workflow execution. Clean Setup provides the configured components; the workflow lifecycle invokes those components when their behavior is needed.
+
+<br>
+
+#### When Autofeatures Participate
+
+Autofeature components are grouped by their participation phase. Clean Setup supplies the selected components and their configuration for each phase:
+
+| Phase | Autofeature components | Participation |
 | --- | --- | --- |
-| **Pre-run** | Autoverify, autoauth, autocache | Register the selected components and their validation, authorization, or cache integrations. |
-| **During-run** | Autoretry | Make the retry component and its configuration available to interpret declared retry policies. |
-| **Post-run** | Autolog, autometrics, autonotify | Supply output parameters, writers, subscribers, and notification criteria. |
-| **During-delivery** | Autodoc | Supply documentation-generation configuration for software delivery. |
+| **Pre-run** | Autoverify, autoauth, autocache | Check input, evaluate access, and look for a reusable result before executing the business operation. |
+| **During-run** | Autoretry | Apply declared retry policies while an operation executes. |
+| **Post-run** | Autolog, autometrics, autonotify | Use completed execution information to generate logs, measurements, and notifications. |
+| **During-delivery** | Autodoc | Generate application documentation as part of building and delivering the software. |
 
-During-delivery refers to building and delivering the application. The other phases participate in individual workflow executions. Clean Setup provides the configuration; the workflow or delivery process invokes the corresponding autofeature components.
-
-A **use-case registry**, described by [Clean Use Cases](https://github.com/clean-arch-enablers-project/clean-use-cases/blob/feature/hello-world/concept/README.md), instead identifies available application capabilities. Registering operational behavior with Clean Setup does not construct or register every use case that might use that behavior.
+Pre-run, during-run, and post-run autofeatures participate in individual workflow executions. During-delivery autofeatures participate in software delivery. The separate [Clean Autofeatures](https://github.com/clean-arch-enablers-project/clean-autofeatures/blob/feature/hello-world/concept/README.md) concept explains each component's behavior.
 
 <br>
 
-#### Parameters, Writers, and Subscribers
+#### Shared Settings and Workflow Requirements
 
-Autofeature configuration includes both behavior parameters and the integrations that carry out external work:
+Some autofeature information is shared by the application, while other information describes the requirements of a particular workflow. Clean Setup provides the shared components, parameters, and integrations. Declarations on application operations specify the requirements those autofeature components interpret.
 
-- **Autolog configuration** supplies a log writer and settings for log format, input/output inclusion, sensitive-field handling, and stack traces.
-- **Autometrics configuration** supplies metric subscribers that receive generated measurements and forward them to monitoring destinations.
-- **Autonotify configuration** supplies notification conditions, such as latency thresholds or selected failures, and subscribers that deliver generated notifications.
-- **Autoauth configuration** supplies integrations that retrieve authorization information, including a default role retriever or an action-specific retriever.
-- **Autocache configuration** supplies the cache-storage client and shared cache parameters. A registered client may use local storage or a remote service.
+For example, setup can supply autoauth with an integration for retrieving authorization information. A particular capability declares which permissions it requires. Similarly, setup can register a cache-storage client while an operation declares how its cache key is obtained.
 
-A **writer** sends generated content to a destination. A **subscriber** receives generated objects, such as measurements or notifications, and handles their delivery or storage. Autofeature implementations produce the content or objects; the registered integrations handle the destination-specific work.
-
-Writers, subscribers, and other operational integrations can be supplied directly or through [lazy initialization](https://github.com/clean-arch-enablers-project/clean-initializers/blob/feature/hello-world/concept/README.md). Clean Setup records the configured integration; lazy initialization controls when that integration is created.
+The separate [Clean Ontology](https://github.com/clean-arch-enablers-project/clean-ontology/blob/feature/hello-world/concept/README.md) concept describes capability meaning and authorization-related declarations. [Clean Autofeatures](https://github.com/clean-arch-enablers-project/clean-autofeatures/blob/feature/hello-world/concept/README.md) describes how autofeature components interpret their relevant declarations. Clean Setup supplies the shared configuration those components use.
 
 <br>
 
-#### Shared Autofeature Settings and Capability Declarations
+#### Execution Information and Processing Settings
 
-Shared autofeature settings and declarations on individual capabilities provide complementary information. Clean Setup supplies the registered autofeature components and their shared configuration. Input models, use cases, and ports declare the requirements that those autofeature components interpret.
+When a workflow runs, its [execution context](https://github.com/clean-arch-enablers-project/clean-execution-context/blob/feature/hello-world/concept/README.md) records information about that particular execution, including timing, outcome, and participating operations. Post-run autofeatures use the completed execution information to generate their outputs.
 
-Registering autoauth does not specify which permissions a capability requires. Registering a cache-storage client does not define the cache key for every operation. Supplying the autoretry component does not decide whether a particular port or use case should be retried.
+The log writer registered through setup can serve many workflow executions, while each execution produces its own log content. Shared autofeature configuration and execution-specific information therefore have different lifetimes.
 
-[Clean Ontology](https://github.com/clean-arch-enablers-project/clean-ontology/blob/feature/hello-world/concept/README.md) defines capability meaning and authorization-related declarations. [Clean Autofeatures](https://github.com/clean-arch-enablers-project/clean-autofeatures/blob/feature/hello-world/concept/README.md) defines how the autofeature components interpret their relevant declarations. Clean Setup supplies the shared autofeature parameters and integrations used in that interpretation.
+Clean Setup also supplies autofeature execution settings, including component ordering, synchronous or asynchronous processing, and operational failure handling. For example, synchronous log writing keeps the workflow waiting until the write completes; asynchronous log writing submits that work for background processing. The selected processing mode determines how the registered writer participates in completion.
 
-<br>
-
-#### Operational Execution Settings
-
-Clean Setup also supplies execution settings for registered autofeature components, including component ordering, synchronous or asynchronous processing, and operational failure handling. The workflow lifecycle applies those settings when invoking autofeatures.
-
-For example, log writing or metric delivery may run in the caller's execution or be submitted as background work. The configured processing mode determines whether the workflow waits for that operational work. Background processing needs an execution mechanism, such as a worker pool, with defined ownership and shutdown behavior.
-
-These settings describe operational execution. The use-case implementation still determines its business operation order, and the assembler still supplies the use case's dependency adapters.
+Background processing and registered integrations need explicit resource ownership. The application defines who closes registered clients or writers and how pending background work is handled during shutdown. Clearing a registration does not itself close the registered resource or stop work already using it.
 
 <br>
 
-#### Configuration Scope and Resource Ownership
+#### Direct Configuration and Readiness
 
-Autofeature configuration is shared within the application. Registered log writers and metric subscribers can serve many workflow invocations. Execution-specific information belongs to each invocation and is carried by the separate [Clean Execution Context](https://github.com/clean-arch-enablers-project/clean-execution-context/blob/feature/hello-world/concept/README.md) concept.
+Application code can register autofeatures and supply their parameters and integrations directly through the setup APIs. A script, command-line application, or web application can establish autofeature configuration without requiring a dependency injection container.
 
-A shared log writer and the log content generated for one execution have different lifetimes. Clean Setup registers the writer and its settings; autolog generates execution-specific content from the completed execution context.
+Before workflows use the configured registry, the application checks that the selected autofeatures have their required parameters and integrations. A selected logging component without its required writer is a configuration problem. Configuration failures preserve their causes through appropriate [mapped exceptions](https://github.com/clean-arch-enablers-project/clean-mapped-exceptions/blob/feature/hello-world/concept/README.md).
 
-Registering a client or writer does not automatically transfer ownership of that resource to setup. The application must define which component closes each registered resource and how pending background work is handled during shutdown. Resetting configuration clears settings or registrations; it does not itself close resources or stop work already using them.
-
-<br>
-
-#### Configuration Readiness
-
-Before workflows use the setup, the application checks that the selected profile provides the required values and that enabled autofeatures have their required integrations. A missing profile value or a selected logging component without a writer is a configuration problem.
-
-A configuration failure should preserve its cause through an appropriate [mapped exception](https://github.com/clean-arch-enablers-project/clean-mapped-exceptions/blob/feature/hello-world/concept/README.md). Successful configuration establishes that the required settings and registrations are available; actual connections and lazily created resources may still fail when their consumers initialize them.
-
-Once autofeature configuration is established, workflows use those settings consistently. Replacing shared autofeature settings while workflows are running requires an explicit reconfiguration policy so existing consumers and new invocations do not accidentally use incompatible configurations.
+Establishing the autofeature configuration before workflows begin using it gives participating workflows a consistent setup. If the application supports changing that configuration during execution, it must define when those changes become visible to the workflows already running.
 
 <br>
 
-#### A Shared Operational Setup
+#### A Shared Autofeature Setup
 
-Together, autofeature registrations, shared parameters, and registered integrations define the operational behavior available to workflows. Assemblers independently construct use cases and connect their port adapters, while workflow lifecycles invoke the configured autofeature components.
+Together, selected autofeature components, behavior parameters, and registered integrations define the operational behavior available to workflows. The autofeatures registry makes that configuration available at the appropriate execution and delivery phases.
 
-Clean Setup therefore gives autofeature configuration a clear home, allowing workflows to use consistent operational settings without embedding those settings in each business operation.
+Clean Setup therefore gives autofeature configuration a clear home, allowing workflows to reuse consistent operational settings while keeping each workflow's business work and execution information separate.
 
 <br>
 <br>
