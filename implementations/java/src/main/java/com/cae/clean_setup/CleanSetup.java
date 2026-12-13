@@ -7,7 +7,7 @@ import com.cae.clean_autofeatures.autoverify.AutoverifyEngine;
 import com.cae.clean_setup.specifics.*;
 
 /**
- * Configures shared autofeatures and enables execution-context hooks.
+ * Configures environment variable providers and shared autofeatures, and enables execution-context hooks.
  * Configure features during application startup, before workflows read the repository.
  */
 public final class CleanSetup {
@@ -27,6 +27,16 @@ public final class CleanSetup {
     }
 
     private final ExecutionContextBasedAutofeaturesRepository execBasedAutofeaturesRepository;
+
+    /**
+     * Opens the application-wide environment variable provider chain without enabling any hooks.
+     * Register all providers before calling {@link CleanEnvVarsSetup#done()}, which locks the chain.
+     *
+     * @return the shared environment variable setup area
+     */
+    public CleanEnvVarsSetup envVars(){
+        return CleanEnvVarsSetup.SINGLETON;
+    }
 
     /**
      * Opens configuration for shared authorization retrievers.

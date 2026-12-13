@@ -6,15 +6,46 @@
 
 ### Clean Setup for Java
 
-Clean Setup for Java 25 configures shared autofeature settings and exposes the globally enabled execution-context hooks through a [repository](../../concept/README.md#autofeature-registry).
+Clean Setup for Java 25 configures environment variable providers and shared autofeature settings. It exposes globally enabled execution-context hooks through a [repository](../../concept/README.md#autofeature-registry).
 
-Maven brings in Clean Autofeatures automatically with this artifact.
+Maven brings in Clean Env Vars and Clean Autofeatures automatically with this artifact.
 
 <br>
 
 #### Add to your Java application
 
-Add `com.clean-arch-enablers:clean-setup:1.0.0-RC1` as a Maven dependency.
+Add `com.clean-arch-enablers:clean-setup:1.0.0-RC2` as a Maven dependency.
+
+<br>
+
+#### Configure environment variable providers
+
+Use `envVars()` during startup to configure the [shared provider chain](../../concept/README.md#shared-configuration-sources) before reading settings. Every facade uses `EnvVarProviderChain.SINGLETON`, including facades with a custom hook repository. Opening this section leaves the hook repository unchanged.
+
+```java
+import com.cae.clean_autofeatures.autolog.LogWriter;
+import com.cae.clean_env_vars.EnvVarProvider;
+import com.cae.clean_env_vars.EnvVarRetriever;
+import com.cae.clean_setup.CleanSetup;
+
+class ApplicationConfig {
+    static void configure(EnvVarProvider vaultProvider, EnvVarProvider propertiesProvider, LogWriter writer) {
+        CleanSetup.SINGLETON
+                .envVars()
+                    .addProvider(vaultProvider)
+                    .addProvider(propertiesProvider)
+                .done()
+                .autolog()
+                    .logAsync(EnvVarRetriever.getOrDefault("LOG_ASYNC", Boolean.class, false))
+                    .addWriter(writer)
+                .done();
+    }
+}
+```
+
+The process environment has permanent first priority, followed here by the vault and then the properties provider. The first value found wins, including an empty string. At startup, register only the providers the application needs. Registering the same provider twice has no effect.
+
+Calling `done()` on `envVars()` permanently locks the shared provider chain and returns `CleanSetup.SINGLETON`. Register all providers before that call. Reopening the section leaves the chain locked, so later calls to `addProvider()` throw `InternalMappedException`. Each lookup still reads current values.
 
 <br>
 
@@ -63,8 +94,11 @@ class ApplicationSetup {
 }
 ```
 
+#### Available setup sections
+
 | Section | Configuration |
 | --- | --- |
+| `envVars()` | `addProvider` appends a provider. `done()` locks registration for the application. |
 | `autolog()` | `addWriter`, `logInStructuredFormat`, `logInnerFlowIO`, `logInnerFlowStepsIO`, `logStackTrace`, `stackTraceLinesToLog`, `logAsync`, and `asyncExecutor`. |
 | `autometrics()` | `addWriter`, `includeInnerFlowIO`, `includeInnerFlowStepsIO`, `sendMetricsAsync`, and `setExecutor`. |
 | `autonotify()` | `addWriter`, `notifyOnLatencyGreaterThan`, `notifyOnExceptionsOfType`, `notifyOnUnexpectedExceptionTypes`, `notifyAsync`, and `setExecutor`. |
