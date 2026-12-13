@@ -6,7 +6,7 @@
 
 ### Clean Setup
 
-Application assembly that selects autofeature components, configures their behavior and integrations, and makes them available to workflows.
+Clean Setup lets applications configure shared environment variable providers and choose which autofeatures their workflows use.
 
 <br>
 
@@ -38,7 +38,7 @@ Read the [concept guide](concept/README.md) to understand the problem, vocabular
 
 Checked items have implementation code in this repository. Unchecked items are language projects or placeholders awaiting implementation. A check indicates that code is present.
 
-- [x] [Java](implementations/java/README.md) — Fluent autofeature setup and a repository for global execution-context hooks.
+- [x] [Java](implementations/java/README.md) — Fluent setup for environment variable providers and autofeatures, plus a repository for global execution-context hooks.
 - [ ] [C#](implementations/csharp/) — Placeholder; implementation not yet available.
 - [ ] [Go](implementations/go/) — Placeholder; implementation not yet available.
 - [ ] [Python](implementations/python/) — Placeholder; implementation not yet available.

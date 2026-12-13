@@ -14,6 +14,16 @@ A **workflow** is a sequence of work performed toward an outcome. For example, a
 
 <br>
 
+#### Shared Configuration Sources
+
+Clean Setup also lets an application configure the provider chain used by [Clean Env Vars](https://github.com/clean-arch-enablers-project/clean-env-vars/blob/feature/hello-world/concept/README.md). The process environment always comes first. At startup, the application registers the additional sources it needs in fallback order. Finishing this setup section automatically locks registration for the lifetime of the chain.
+
+Configure the chain before reading values that determine other startup settings. For example, an application can register a secrets manager and a properties file, then read a logging flag to configure Autolog. Clean Env Vars handles lookup and conversion. Locking the chain fixes which providers participate while allowing their values to change.
+
+Configuring providers enables no workflow hooks. The same chain serves application code and autofeature setup.
+
+<br>
+
 #### What an Autofeature Needs
 
 Configuring an autofeature involves three choices:

@@ -1,2 +1,2 @@
-/** Configures autofeatures and makes them available at workflow and delivery boundaries. */
+/** Configures environment variable providers and autofeatures for the application. */
 package com.cae.clean_setup;
